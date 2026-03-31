@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อสแกนหน้า</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center p-4">
+    <div class="w-full max-w-md bg-slate-800 p-8 rounded-3xl shadow-2xl mt-10">
+        <h1 class="text-2xl font-bold text-center mb-6">ลงเวลาเข้างาน</h1>
+        
+        <!-- กล้อง -->
+        <div class="relative aspect-square bg-black rounded-2xl overflow-hidden mb-6 border-4 border-indigo-500">
+            <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        </div>
+
+        <input type="text" id="name" placeholder="พิมพ์ชื่อ-นามสกุลของคุณ" 
+            class="w-full bg-slate-700 border-none p-4 rounded-xl mb-4 text-center text-lg outline-none focus:ring-2 focus:ring-indigo-500 text-white">
+
+        <button id="btn" onclick="sendData()" 
+            class="w-full bg-indigo-600 hover:bg-indigo-700 py-4 rounded-xl font-bold text-xl transition-all active:scale-95 shadow-lg">
+            บันทึกข้อมูล
+        </button>
+
+        <p id="status" class="text-center mt-6 text-sm font-medium h-5"></p>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        // วาง URL ของ Google Apps Script ของคุณด้านล่างนี้
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbyLqHLxaYHjIw45H5fuAzJnPm1ANXzuizLWktuYBp9ZG9moLesg4y1hXP1BQx16R9_I/exec"; 
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                video.srcObject = stream;
+            } catch (err) {
+                document.getElementById('status').innerText = "กรุณาอนุญาตให้เข้าถึงกล้อง";
+                document.getElementById('status').style.color = "red";
+            }
+        }
+
+        async function sendData() {
+            const name = document.getElementById('name').value;
+            if(!name) return alert("กรุณาใส่ชื่อก่อนบันทึก");
+
+            const btn = document.getElementById('btn');
+            const status = document.getElementById('status');
+
+            btn.disabled = true;
+            status.innerText = "⏳ กำลังบันทึกข้อมูล...";
+            status.style.color = "yellow";
+
+            try {
+                await fetch(GAS_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ userName: name, location: "Mobile Web" })
+                });
+                status.innerText = "✅ บันทึกสำเร็จแล้ว!";
+                status.style.color = "#4ade80";
+                document.getElementById('name').value = "";
+            } catch (err) {
+                status.innerText = "❌ เกิดข้อผิดพลาด";
+                status.style.color = "red";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        window.onload = startCamera;
+    </script>
+</body>
+</html>
